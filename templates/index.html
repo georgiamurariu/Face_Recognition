@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Face Recognition</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+:root{
+    --bg-a:#0f0326;
+    --bg-b:#1b0b3a;
+    --accent:#9b4cff;
+    --accent-2:#3fb7ff;
+    --glass:rgba(255,255,255,.05);
+    --muted:rgba(255,255,255,.08);
+}
+
+*{box-sizing:border-box}
+html,body{
+    height:100%;
+    margin:0;
+    font-family:Inter,system-ui,Segoe UI,Roboto;
+    color:#e9e9ff;
+}
+
+body{
+    background:
+        radial-gradient(circle at 30% 20%, rgba(155,76,255,.28), transparent 45%),
+        radial-gradient(circle at 70% 80%, rgba(63,183,255,.18), transparent 50%),
+        linear-gradient(135deg,var(--bg-a),#2a0b4f 45%,var(--bg-b));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    padding:24px;
+}
+
+.bg-blobs{
+    position:fixed;
+    inset:-20%;
+    z-index:-1;
+    pointer-events:none;
+}
+.blob{
+    position:absolute;
+    border-radius:50%;
+    filter:blur(90px);
+    opacity:.9;
+    mix-blend-mode:screen;
+    animation:floatBlob 18s ease-in-out infinite;
+}
+.blob.p1{
+    width:520px;height:520px;
+    background:#7b3cff;
+    top:10%;left:15%;
+}
+.blob.p2{
+    width:620px;height:620px;
+    background:#9b4cff;
+    bottom:5%;right:10%;
+    animation-delay:-6s;
+}
+.blob.p3{
+    width:420px;height:420px;
+    background:#3b6cff;
+    top:55%;left:45%;
+    animation-delay:-12s;
+}
+@keyframes floatBlob{
+    0%{transform:translateY(0)}
+    50%{transform:translateY(-40px)}
+    100%{transform:translateY(0)}
+}
+
+.shell{
+    width:min(980px,96%);
+    background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01));
+    border-radius:16px;
+    padding:22px;
+    border:1px solid rgba(155,76,255,.12);
+    box-shadow:0 20px 60px rgba(12,6,30,.7);
+}
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+h1{
+    margin:0;
+    color:var(--accent);
+    letter-spacing:1px;
+}
+.meta{
+    font-size:13px;
+    opacity:.75;
+}
+
+.video-wrap{
+    margin:20px auto 0;
+    max-width:640px;
+    position:relative;
+    border-radius:14px;
+    overflow:hidden;
+    background:linear-gradient(180deg,rgba(60,10,90,.15),rgba(10,10,40,.15));
+    border:1px solid rgba(63,183,255,.1);
+    box-shadow:inset 0 0 40px rgba(155,76,255,.05),
+               0 12px 40px rgba(17,8,40,.7);
+}
+#video{
+    width:100%;
+    height:520px;
+    object-fit:cover;
+    display:block;
+    filter:contrast(1.05) saturate(1.05);
+}
+
+.glass-overlay{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    pointer-events:none;
+}
+.glass-panel{
+    width:78%;
+    height:56%;
+    border-radius:16px;
+    background:linear-gradient(180deg,
+        rgba(155,76,255,.14),
+        rgba(63,183,255,.06)
+    );
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    border:1px solid rgba(155,76,255,.18);
+    box-shadow:
+        0 10px 36px rgba(15,6,40,.6),
+        inset 0 0 28px rgba(155,76,255,.04);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    animation:breathe 4.5s ease-in-out infinite;
+}
+@keyframes breathe{
+    0%{box-shadow:0 10px 36px rgba(15,6,40,.55)}
+    50%{box-shadow:0 14px 46px rgba(15,6,40,.7)}
+    100%{box-shadow:0 10px 36px rgba(15,6,40,.55)}
+}
+.glass-focus{
+    width:46%;
+    height:58%;
+    border-radius:50%;
+    border:2px solid rgba(255,255,255,.07);
+    box-shadow:0 0 36px rgba(155,76,255,.12);
+}
+
+.face-caption{
+    margin-top:14px;
+    text-align:center;
+    font-weight:700;
+    padding:8px 14px;
+    border-radius:8px;
+    border:1px solid rgba(63,183,255,.1);
+}
+.status{
+    display:none;
+    justify-content:center;
+    gap:12px;
+    margin-top:12px;
+    align-items:center;
+}
+.status .dot{
+    width:10px;height:10px;border-radius:50%;
+    background:var(--muted);
+}
+.status.scanning .dot{
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    animation:pulse 1.6s infinite;
+}
+@keyframes pulse{
+    0%{transform:scale(.9)}
+    50%{transform:scale(1.2)}
+    100%{transform:scale(.9)}
+}
+
+.footer{
+    margin-top:16px;
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    opacity:.75;
+}
+
+@media(max-width:720px){
+    #video{height:420px}
+    .shell{padding:16px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="bg-blobs" aria-hidden="true">
+    <div class="blob p1"></div>
+    <div class="blob p2"></div>
+    <div class="blob p3"></div>
+</div>
+
+<div class="shell">
+    <div class="header">
+        <h1>FACE RECOGNITION</h1>
+        <div class="meta">Proiect DMP — Biometric Scan</div>
+    </div>
+
+    <div class="video-wrap">
+        <img id="video" src="{{ url_for('video_feed') }}" alt="Video Feed">
+       
+    </div>
+
+    <div id="faceCaption" class="face-caption">Scanning…</div>
+
+    <div id="status" class="status scanning">
+        <div class="dot"></div>
+        <div class="text">Waiting for face…</div>
+    </div>
+
+    <div class="footer">
+        <div>Camera: front</div>
+        <div>&copy; FACULTATE</div>
+    </div>
+</div>
+
+<script>
+const statusEl=document.getElementById('status');
+const statusText=statusEl.querySelector('.text');
+const caption=document.getElementById('faceCaption');
+
+async function updateStatus(){
+    try{
+        const res=await fetch('/status');
+        const data=await res.json();
+        const t=(data.status||'').toLowerCase();
+        statusText.innerText=data.status;
+
+        statusEl.style.display='flex';
+
+        if(t.includes('hello')){
+            caption.innerText='Face recognized';
+        }else if(t.includes('face')){
+            caption.innerText='Face detected';
+        }else{
+            caption.innerText='Scanning…';
+        }
+    }catch(e){}
+}
+setInterval(updateStatus,1000);
+updateStatus();
+</script>
+
+</body>
+</html>
